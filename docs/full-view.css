@@ -78,17 +78,17 @@
 .music-player {
   position: fixed; top: var(--top); right: var(--right); z-index: 2;
   display: flex; align-items: center; gap: .18rem;
-  width: min(11.8rem, calc(100vw - 2 * var(--gutter)));
+  width: min(12.8rem, calc(100vw - 2 * var(--gutter)));
   min-height: 42px; padding: .19rem .41rem .19rem .75rem;
   border: 1px solid #f4e8daac; border-radius: 999px;
   color: #fff3dd; background: #3c394da8; box-shadow: 0 2px 10px #362c4731;
 }
-.track-name { display: flex; flex: 1; flex-direction: column; gap: .08rem; line-height: 1.18; }
-.track-name strong { font-size: .78rem; }
+.track-name { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: .08rem; line-height: 1.18; }
+.track-name strong { overflow: hidden; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 .track-name > span { font-size: .66rem; color: #eddfd2; }
 .music-player button {
   display: grid; place-items: center; position: relative;
-  width: 26px; min-height: 28px; padding: 0; border: 1px solid transparent;
+  width: 26px; min-height: 28px; flex-shrink: 0; padding: 0; border: 1px solid transparent;
   background: transparent; color: inherit; border-radius: 50%; line-height: 1;
 }
 .music-player button:hover:enabled { background: #f4e8da2e; }
@@ -102,7 +102,16 @@
   width: 7px; height: 9px; border: 0; border-left: 2px solid; border-right: 2px solid;
   transform: none;
 }
-.music-restart { font-size: 1.05rem; }
+.music-skip span { position: relative; width: 9px; height: 9px; }
+.music-skip span::before {
+  content: ""; position: absolute; left: 0; top: 1px;
+  border-block: 3.5px solid transparent; border-left: 5px solid currentColor;
+}
+.music-skip span::after {
+  content: ""; position: absolute; right: 1px; top: 1px; width: 1px; height: 7px;
+  background: currentColor;
+}
+.music-previous span { transform: scaleX(-1); }
 .music-mute[aria-pressed="true"] span::after {
   content: ""; position: absolute; inset: 50% auto auto 7px;
   width: 13px; height: 1px; background: currentColor; transform: rotate(-45deg);
@@ -113,8 +122,8 @@
   [data-view="full"] .masthead h1 { font-size: clamp(1.04rem, 4.35vw, 1.65rem); }
   [data-view="full"] .masthead p { margin-top: .14rem; font-size: .64rem; }
   [data-view="full"] .masthead .anniversary-date { font-size: clamp(.61rem, 2.44vw, .77rem); }
-  .music-player { width: 9.4rem; min-height: 40px; padding-left: .55rem; }
-  .music-player button { width: 24px; }
+  .music-player { width: 11.4rem; min-height: 40px; padding-inline: .50rem .32rem; }
+  .music-player button { width: 21px; min-height: 29px; }
   .music-player .music-toggle { width: 27px; height: 27px; }
   [data-view="full"] .page-edge {
     bottom: calc(var(--bottom) + 3.15rem);
@@ -124,4 +133,8 @@
   [data-view="full"] .page-edge p { font-size: .78rem; }
   [data-view="full"] .page-edge button { padding-inline: .46rem; }
   [data-view="full"] .controls > button { min-height: 44px; }
+}
+
+@media (max-width: 350px) {
+  .music-player { top: calc(var(--top) + 2.65rem); }
 }
