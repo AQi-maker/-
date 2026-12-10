@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-view="full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eee2cc">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="一本写给你的二周年立体纪念书">
+  <title>纸上两年 · 和婷宝的两周年~</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./full-view.css">
+</head>
+<body>
+  <main class="book">
+    <header class="masthead">
+      <h1><span class="paper-title">纸上两年</span><span class="full-title">和婷宝的两周年~</span></h1>
+      <p class="paper-subtitle">第一幕 · 故事的开始</p>
+      <p class="anniversary-date">2024/12/21<span aria-hidden="true">→</span><span class="sr-only">至</span>2026/12/21</p>
+    </header>
+    <template id="music-template">
+      <div class="music-player" role="group" aria-label="背景音乐">
+        <div class="track-name"><strong>遇见</strong><span>孙燕姿</span></div>
+        <button type="button" class="music-restart" aria-label="从头播放" title="从头播放"><span aria-hidden="true">↺</span></button>
+        <button type="button" class="music-toggle" aria-label="播放音乐" title="播放音乐"><span aria-hidden="true"></span></button>
+        <button type="button" class="music-mute" aria-label="静音" title="静音" aria-pressed="false"><span aria-hidden="true">♪</span></button>
+        <audio preload="metadata" loop>
+          <source src="./assets/meet.ogg" type="audio/ogg">
+          <source src="./assets/meet.mp3" type="audio/mpeg">
+        </audio>
+        <span class="sr-only" role="status"></span>
+      </div>
+    </template>
+    <section class="page" aria-labelledby="scene-title">
+      <div id="stage" class="stage">
+        <p id="status" role="status">正在展开纸景…</p>
+      </div>
+      <footer class="page-edge">
+        <div>
+          <h2 id="scene-title" aria-live="polite">上海欢乐谷</h2>
+          <p id="excerpt">欢乐谷的夕阳下，我们凑在同一个镜头里。</p>
+        </div>
+        <button type="button" id="photo-open" disabled>看原照</button>
+      </footer>
+    </section>
+    <nav class="controls" aria-label="场景导航">
+      <button type="button" id="previous" disabled>上一景</button>
+      <div class="chapters">
+        <button type="button" data-scene="0" aria-current="step" disabled>欢乐谷</button>
+        <button type="button" data-scene="1" disabled>中秋</button>
+        <button type="button" data-scene="2" disabled>校园粉黛</button>
+      </div>
+      <button type="button" id="next" class="next" disabled>下一景 <kbd>空格</kbd></button>
+    </nav>
+  </main>
+  <dialog id="original" aria-labelledby="photo-caption">
+    <button type="button" id="photo-close" autofocus>关闭</button>
+    <figure><img id="original-image" alt=""><figcaption id="photo-caption"></figcaption></figure>
+  </dialog>
+  <noscript><p class="notice">请启用 JavaScript 来展开立体书。</p></noscript>
+  <script>
+    if (document.documentElement.dataset.view === 'full') {
+      import('./music.mjs');
+    }
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent = '请先运行项目里的 server.mjs，再从打印出的本地地址打开立体书。';
+    } else {
+      import('./scene.mjs').catch(error => {
+        console.error(error);
+        document.getElementById('status').textContent = '纸景加载失败。请检查浏览器的 WebGL 支持，再刷新页面。';
+      });
+    }
+  </script>
+</body>
+</html>
