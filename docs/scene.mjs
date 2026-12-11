@@ -463,6 +463,10 @@ let previousRender = -Infinity;
 let performanceTime = 0;
 let performanceHold = 0;
 let dirty = true;
+let lightingSettling = false;
+const lightColorTarget = new THREE.Color();
+const incomingLightColor = new THREE.Color();
+const shadowTint = new THREE.Color(post.o.aoTint);
 const target = new THREE.Vector3();
 const wideFocus = new THREE.Vector3(0, 1.3, -1.3);
 const wideTarget = new THREE.Vector3(fullView ? 0 : .1,1.54,0);
@@ -600,7 +604,7 @@ function clock(dt) {
   }
   dirty = true;
 }
-function placeCamera() {
+function placeCamera(lightStep = fixedStep) {
   const beat = beats[selected];
   const scene = scenes[selected];
   const lens = scene.lens ?? beat;
@@ -665,25 +669,41 @@ function placeCamera() {
   }
   camera.lookAt(target);
   camera.updateMatrixWorld();
-  if (post.o.aoTint !== beat.ao) {
-    post.o.aoTint = beat.ao;
-    post.apply();
-  }
   fitShadow(lights,restShadow.set(platformX,0,0));
   const mix = crossing ? progress : mode === 'closing' ? smooth((time-.5)/.66) : 0;
+  updateLighting(scene,beat,beats[destination],mix,lightStep);
+}
+
+function updateLighting(scene,beat,upcoming,mix,dt) {
+  // Reach 99% of a hard change in 0.4 s while following existing lighting cues.
+  const blend = reducedMotion.matches ? 1 : 1-Math.exp(-Math.log(100)*dt/.4);
+  lightingSettling = false;
+  const ease = (current,target) => {
+    if (blend === 1 || Math.abs(target-current) <= .001) return target;
+    lightingSettling = true;
+    return THREE.MathUtils.lerp(current,target,blend);
+  };
+  const adjustColor = (color,from,to) => {
+    lightColorTarget.set(from).lerp(incomingLightColor.set(to),mix);
+    color.setRGB(ease(color.r,lightColorTarget.r),ease(color.g,lightColorTarget.g),ease(color.b,lightColorTarget.b));
+  };
+  const adjustLevel = (light,from,to) => {
+    light.intensity = ease(light.intensity,THREE.MathUtils.lerp(from,to,mix));
+  };
   const climate = scene.climate ?? beat;
   if (beat === fairytalePage || scene.dark !== undefined) document.documentElement.toggleAttribute('data-city-light',scene.dark);
   const [key, intensity, fill, fillIntensity] = climate.light;
-  const upcoming = beats[destination];
   const [toKey,toIntensity,toFill,toFillIntensity] = upcoming.light;
-  lights.key.color.set(key).lerp(new THREE.Color(toKey),mix);
-  lights.key.intensity = THREE.MathUtils.lerp(intensity,toIntensity,mix);
-  lights.fill.color.set(fill).lerp(new THREE.Color(toFill),mix);
-  lights.fill.intensity = THREE.MathUtils.lerp(fillIntensity,toFillIntensity,mix);
-  lights.sky.intensity = THREE.MathUtils.lerp(climate.skyLight ?? .55,upcoming.skyLight ?? .55,mix);
-  world.background.set(climate.skyColor ?? defaultSky).lerp(new THREE.Color(upcoming.skyColor ?? defaultSky),mix);
-  table.material.color.set(climate.pageColor ?? defaultPage).lerp(new THREE.Color(upcoming.pageColor ?? defaultPage),mix);
-  PAPER_LIGHT.leak.value.set(climate.leak).lerp(new THREE.Color(upcoming.leak),mix);
+  adjustColor(lights.key.color,key,toKey);
+  adjustLevel(lights.key,intensity,toIntensity);
+  adjustColor(lights.fill.color,fill,toFill);
+  adjustLevel(lights.fill,fillIntensity,toFillIntensity);
+  adjustLevel(lights.sky,climate.skyLight ?? .55,upcoming.skyLight ?? .55);
+  adjustColor(world.background,climate.skyColor ?? defaultSky,upcoming.skyColor ?? defaultSky);
+  adjustColor(table.material.color,climate.pageColor ?? defaultPage,upcoming.pageColor ?? defaultPage);
+  adjustColor(PAPER_LIGHT.leak.value,climate.leak,upcoming.leak);
+  adjustColor(shadowTint,beat.ao,upcoming.ao);
+  post.grade.uniforms.uAoTint.value.set(shadowTint.r,shadowTint.g,shadowTint.b);
 }
 function resize() {
   const width = stage.clientWidth, height = stage.clientHeight;
@@ -708,10 +728,11 @@ function frame(now) {
     clock(fixedStep);
     elapsed -= fixedStep;
   }
-  if (!dirty || (mode === 'still' && fullView && now - previousRender < 1000/30)) return;
+  if ((!dirty && !lightingSettling) || (mode === 'still' && fullView && now - previousRender < 1000/30)) return;
   dirty = false;
+  const lightStep = previousRender === -Infinity ? Infinity : Math.min(.1,(now-previousRender)/1000);
   previousRender = now;
-  placeCamera();
+  placeCamera(lightStep);
   post.render(mode === 'prologue' ? 0 : Math.min(time,3));
 }
 

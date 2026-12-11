@@ -36,6 +36,12 @@
   color: #ffc788;
   text-shadow: 0 1px 3px #1c162be8, 0 0 7px #25213bcc;
 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-view="full"] .masthead,
+  [data-view="full"] .masthead .anniversary-date {
+    transition: color .4s ease, text-shadow .4s ease;
+  }
+}
 .anniversary-date span[aria-hidden] { padding-inline: .22em; }
 
 [data-view="full"] .chapters { display: none; }
