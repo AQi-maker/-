@@ -3,7 +3,7 @@ import { imageCard, hinge, paperMaterial, paperTextures, paperLights, fitShadow,
 import { createLife } from './papercraft/lib/paper-life.js';
 import { cutout, pose, loadArt, diskDesign, duskPrint, grassCenter, lantern, lowGarden, meadowPrint, moonFace, railing, randomFrom, selfiePrint, skyline, track, wheel } from './art.mjs';
 import { actor, choreograph, performanceEnd } from './performance.mjs';
-import { goldenFoliage, marginCard, marginLayout, prologueLabel, prologuePrint, prologueWash, routeArrow, stationeryPrint } from './stationery.mjs';
+import { goldenFoliage, marginCard, marginLayout, prologueLabel, prologuePrint, routeArrow, stationeryPrint } from './stationery.mjs';
 import { shanghaiFloor } from './shanghai-art.mjs';
 import { buildShanghai, shanghaiBeats } from './shanghai.mjs';
 import { campusFloor } from './campus-art.mjs';
@@ -116,26 +116,31 @@ table.receiveShadow = true;
 world.add(table);
 
 if (fullView) {
-  const wash = new THREE.CanvasTexture(prologueWash());
-  wash.colorSpace = THREE.SRGBColorSpace;
-  const warmInk = paperMaterial({map:wash});
-  warmInk.transparent = true;
-  warmInk.depthWrite = false;
-  const tint = new THREE.Mesh(new THREE.PlaneGeometry(24.6,25.5),warmInk);
-  tint.rotation.x = -Math.PI / 2;
-  tint.position.set(-22.3,-.488,2.65);
-  tint.receiveShadow = true;
-  world.add(tint);
   const print = new THREE.CanvasTexture(prologuePrint());
   print.colorSpace = THREE.SRGBColorSpace;
   print.anisotropy = Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const {x,z,width,depth} = prologueLabel;
-  const openingInk = new THREE.Mesh(new THREE.PlaneGeometry(width,depth),
-    paperMaterial({map:print,alphaTest:.06}));
-  openingInk.rotation.x = -Math.PI / 2;
-  openingInk.position.set(x,-.487,z);
-  openingInk.receiveShadow = true;
-  world.add(openingInk);
+  const bounds = new THREE.Vector4(x,z,width,depth);
+  const compilePaper = table.material.onBeforeCompile;
+  // The ink belongs to the tabletop's own depth surface, even during the pullback.
+  table.material.onBeforeCompile = shader => {
+    compilePaper(shader);
+    shader.uniforms.uOpeningPrint = { value:print };
+    shader.uniforms.uOpeningBounds = { value:bounds };
+    shader.vertexShader = 'varying vec2 vPaperPosition;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvPaperPosition = vec2(position.x,-position.y);'
+    );
+    shader.fragmentShader = `varying vec2 vPaperPosition;
+      uniform sampler2D uOpeningPrint;
+      uniform vec4 uOpeningBounds;
+    ` + shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec2 openingUV = (vPaperPosition - uOpeningBounds.xy) / uOpeningBounds.zw + .5;
+      vec4 openingInk = texture2D(uOpeningPrint,vec2(openingUV.x,1.0 - openingUV.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb,openingInk.rgb,openingInk.a);
+    `);
+  };
+  table.material.customProgramCacheKey = () => 'papercraft-table-with-opening-print';
 }
 
 const prints = Object.fromEntries(beats.filter(beat=>beat.print).map(({print,platform}) => {
@@ -461,7 +466,7 @@ let dirty = true;
 const target = new THREE.Vector3();
 const wideFocus = new THREE.Vector3(0, 1.3, -1.3);
 const wideTarget = new THREE.Vector3(fullView ? 0 : .1,1.54,0);
-const titleOnPaper = new THREE.Vector3(-23.2,-.487,2.4);
+const titleOnPaper = new THREE.Vector3(-23.2,table.position.y,2.4);
 const titleCamera = new THREE.Vector3(-22.44,7.46,6.8);
 const startPosition = new THREE.Vector3();
 const widePosition = new THREE.Vector3();
@@ -707,7 +712,7 @@ function frame(now) {
   dirty = false;
   previousRender = now;
   placeCamera();
-  post.render(Math.min(time,3));
+  post.render(mode === 'prologue' ? 0 : Math.min(time,3));
 }
 
 new ResizeObserver(resize).observe(stage);

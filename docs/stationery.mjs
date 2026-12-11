@@ -52,23 +52,23 @@ export function stationeryPrint(span) {
   });
 }
 
-export const prologueLabel = { x:-21.35,z:2.45,width:26.5,depth:10 };
+export const prologueLabel = { x:-21.35,z:2.65,width:26.5,depth:25.5 };
 
-export function prologueWash() {
-  return canvas(512,512,(ctx,w,h) => {
-    const wash=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w*.487);
+export function prologuePrint() {
+  return canvas(1840,1770,(ctx,w,h) => {
+    const px = x => ((x-prologueLabel.x)/prologueLabel.width+.5)*w;
+    const py = z => ((z-prologueLabel.z)/prologueLabel.depth+.5)*h;
+    ctx.save();
+    ctx.translate(px(-22.3),h/2);
+    ctx.scale(w*24.6/prologueLabel.width,h);
+    const wash = ctx.createRadialGradient(0,0,0,0,0,.487);
     wash.addColorStop(0,'#f8ecd8d1');
     wash.addColorStop(.51,'#f1e4d09a');
     wash.addColorStop(1,'#f1e4d000');
-    ctx.fillStyle=wash;
-    ctx.fillRect(0,0,w,h);
-  });
-}
+    ctx.fillStyle = wash;
+    ctx.fillRect(-.5,-.5,1,1);
+    ctx.restore();
 
-export function prologuePrint() {
-  return canvas(1840,695,(ctx,w,h) => {
-    const px = x => ((x-prologueLabel.x)/prologueLabel.width+.5)*w;
-    const py = z => ((z-prologueLabel.z)/prologueLabel.depth+.5)*h;
     ctx.font = 'italic 66px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
